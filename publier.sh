@@ -30,7 +30,7 @@ case "${1:-}" in
   --sans-maj) publish ;;
   --auto)
     # 1) aujourd'hui et demain, vite, puis publication ; 2) les 7 jours, puis publication
-    python3 fetch_seances.py --jours 2 --pres-de 48.1113,-1.68 --max-salles 60 --max-minutes 10 && publish   # Bretagne d'abord, en quelques minutes
+    python3 fetch_seances.py --jours 10 --pres-de 48.1113,-1.68 --max-salles 60 --max-minutes 30 && publish   # autour de Rennes d'abord : 10 jours (semaine complète + avant-premières)
     python3 fetch_seances.py --jours 2 --max-minutes 60 && publish
     python3 fetch_seances.py --jours 7 --max-minutes 200 && publish ;;
   *) python3 fetch_seances.py "$@" && publish ;;
