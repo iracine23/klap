@@ -153,6 +153,8 @@ def main():
     import argparse
     ap = argparse.ArgumentParser()
     ap.add_argument("--jours", type=int, default=7, help="nombre de jours à récupérer à partir d'aujourd'hui")
+    ap.add_argument("--pres-de", default="", help="lat,lng : commencer par les salles les plus proches")
+    ap.add_argument("--max-salles", type=int, default=0, help="seulement les N salles les plus proches de --pres-de")
     ap.add_argument("--max-minutes", type=int, default=0, help="durée maximale ; au-delà, on publie ce qu'on a")
     ap.add_argument("--index-seulement", action="store_true", help="refaire seulement data/films.json")
     ap.add_argument("--toute-la-france", action="store_true", help="toutes les salles (très long : AlloCiné limite le rythme)")
@@ -166,6 +168,12 @@ def main():
     cinemas = json.load(open("cinemas.json", encoding="utf-8"))
     if not a.toute_la_france:
         cinemas = [c for c in cinemas if c["dep"] == "paris" or (c.get("cp") or "")[:2] in ZONES]
+    if a.pres_de:
+        import math
+        la, lo = (float(x) for x in a.pres_de.split(","))
+        cinemas.sort(key=lambda c: (c["lat"] - la) ** 2 + ((c["lng"] - lo) * math.cos(math.radians(la))) ** 2)
+        if a.max_salles:
+            cinemas = cinemas[:a.max_salles]
     print(f"{len(cinemas)} salles, {a.jours} jours", flush=True)
     t0 = time.time()
     old = {}  # dernières séances connues : gardées pour les jours non récupérés et si une salle ne répond pas
@@ -196,6 +204,21 @@ def main():
             if sched:
                 dep["cinemas"][c["id"]] = dict(sorted(sched.items()))
                 dep["movies"].update(movies)
+    today_s = days[0]
+    for dep, v in by_dep.items():
+        prev = old.get(dep)
+        if not prev:
+            continue
+        for cid, sch in prev["cinemas"].items():
+            if cid in v["cinemas"]:
+                continue
+            keep = {d: x for d, x in sch.items() if d >= today_s}
+            if keep:
+                v["cinemas"][cid] = keep
+                for x in keep.values():
+                    for mid in x:
+                        if mid in prev["movies"]:
+                            v["movies"].setdefault(mid, prev["movies"][mid])
     # départements non traités cette fois : on garde leur fichier tel quel
     if failed:
         print(f"{failed} salles n'ont pas répondu en entier : leurs dernières séances connues sont gardées")
