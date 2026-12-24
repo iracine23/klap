@@ -12,7 +12,7 @@ ZONES = {"22", "29", "35", "56",            # Bretagne
          "44", "33",                        # Nantes, Bordeaux
          "75", "92", "93", "94",            # Paris et petite couronne
          "69", "13", "31", "59", "34", "67", "06"}  # Lyon, Marseille, Toulouse, Lille, Montpellier, Strasbourg, Nice
-RATE = 0.5          # requêtes par seconde, au maximum (au-delà, AlloCiné bloque)
+RATE = float(os.environ.get("KLAP_RATE", "1.2"))  # requêtes par seconde ; si AlloCiné répond 429, tout le monde fait une pause
 _lock, _next = threading.Lock(), [0.0]
 DEADLINE = [float("inf")]  # heure limite : au-delà, on garde les dernières séances connues
 
@@ -185,7 +185,7 @@ def main():
             except Exception:
                 old[c["dep"]] = None
     by_dep, failed = {}, 0
-    with cf.ThreadPoolExecutor(2) as ex:
+    with cf.ThreadPoolExecutor(4) as ex:
         for i, (c, sched, movies, ok) in enumerate(ex.map(lambda c: theater(c, days), cinemas), 1):
             if i % 100 == 0:
                 print(f"  {i}/{len(cinemas)} salles ({round(time.time() - t0)} s)", flush=True)
