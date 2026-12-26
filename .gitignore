@@ -1,3 +1,6 @@
 data/
 seances.json
 __pycache__/
+etat.json
+salles.json
+*.tmp
